@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
     const tk = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
     if (!tk) return res.status(500).json({ ok: false, error: 'nema tokena' });
     const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 20, messages: [{ role: 'user', content: 'Odgovori samo: OK' }] }) });
+      body: JSON.stringify({ model: req.query.m || MODEL, max_tokens: 20, messages: [{ role: 'user', content: 'Odgovori samo: OK' }] }) });
     const j = await r.json().catch(() => ({}));
     return res.status(r.ok ? 200 : 502).json({ ok: r.ok, status: r.status, odgovor: j.choices ? j.choices[0].message.content : j.error });
   }
