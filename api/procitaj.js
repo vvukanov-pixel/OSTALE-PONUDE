@@ -1,6 +1,6 @@
 // Čita ponudu dobavljača preko Vercel AI Gatewaya i vraća stavke kao JSON.
 const KLJUC = 'o_5WjWPaNRdALAkV45Ibg6dPLj';
-const MODEL = 'anthropic/claude-sonnet-5.5';
+const MODEL = 'google/gemini-2.5-flash';
 const UPUTA = `Ti si asistent koji iz ponude dobavljača (građevinska stolarija, vrata, prozori, ograde, rolete, okov i slično) izvlači stavke za izradu nove ponude krajnjem kupcu.
 Dobit ćeš tekst ponude po redovima (stupci su odvojeni znakom |) i slike stranica. Vrati ISKLJUČIVO JSON objekt, bez ikakvog drugog teksta, u ovom obliku:
 {
@@ -45,11 +45,13 @@ module.exports = async (req, res) => {
     const j = await r.json().catch(() => ({}));
     return res.status(r.ok ? 200 : 502).json({ ok: r.ok, status: r.status, odgovor: j.choices ? j.choices[0].message.content : j.error });
   }
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Samo POST' });
-  if (req.headers['x-kljuc'] !== KLJUC) return res.status(403).json({ error: 'Nema pristupa' });
+  let body = req.body;
+  if (req.method === 'GET' && req.query && req.query.test === '2' && req.query.k === KLJUC) {
+    body = { tekst: 'Ponuda 159/2026 | U Samoboru 25.09.2026\nPOZ. | OPIS | ŠIR. | VIS. | KOM | CIJENA | UKUPNO\npoz.1 | NPF-1200-SET-NA PROFIL ZA FRANCUSKI BALKON h=1200 mm\nstaklo ESG-VSG CLEARVISION 8.8.1\n1030 | 1000 | 1,00 | 294,25 | 294,25\npoz.2 | Transportni trošak Samobor-Dubrovnik | 1,00 | 650,00 | 650,00\nUKUPNO : | 944,25\nPDV 25% : | 236,06\n* Način plaćanja: 70% predujam' };
+  } else if (req.method !== 'POST') return res.status(405).json({ error: 'Samo POST' });
+  else if (req.headers['x-kljuc'] !== KLJUC) return res.status(403).json({ error: 'Nema pristupa' });
   const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
   if (!token) return res.status(500).json({ error: 'AI nije povezan (nema tokena)' });
-  let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
   const tekst = String((body && body.tekst) || '').slice(0, 60000);
   const slike = Array.isArray(body && body.slike) ? body.slike.slice(0, 5) : [];
