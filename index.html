@@ -384,7 +384,7 @@ async function uvezi(files){
         const trans=x.vrsta==='transport';
         const opis=(Array.isArray(x.opis)?x.opis:[x.opis]).filter(Boolean).map(String);
         if(x.jedinica&&!/^kom/i.test(x.jedinica)) opis.push('Jedinica mjere: '+x.jedinica);
-        S.rows.push({id:uid(),poz:String(x.poz||''),naziv:trans?'Transport i dostava':String(x.naziv||'Stavka'),dim,specs:opis,kom,nab:r2((jed||(uk/kom)||0)*k),marza:trans?0:'',calc:[],izvor:broj});
+        S.rows.push({id:uid(),poz:String(x.poz||'').replace(/^poz(icija)?\.?\s*/i,''),naziv:trans?'Transport i dostava':String(x.naziv||'Stavka'),dim,specs:opis,kom,nab:r2((jed||(uk/kom)||0)*k),marza:trans?0:'',calc:[],izvor:broj});
       });
       if(popust) warn.push('Uračunat ukupni popust dobavljača '+popust+'% u nabavne cijene');
       if(j.cijene_s_pdv) warn.push('Cijene dobavljača bile su s PDV-om – preračunate na cijene bez PDV-a');
