@@ -63,7 +63,10 @@ module.exports = async (req, res) => {
       body: JSON.stringify({ model: MODEL, max_tokens: 16000, temperature: 0, messages: [{ role: 'user', content }] })
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) return res.status(502).json({ error: (j.error && (j.error.message || j.error)) || ('AI greška ' + r.status) });
+    if (!r.ok) {
+      if (j.error && j.error.type === 'customer_verification_required') return res.status(502).json({ error: 'AI čitanje još nije uključeno – na Vercelu (AI Gateway) treba dodati karticu' });
+      return res.status(502).json({ error: (j.error && (j.error.message || j.error)) || ('AI greška ' + r.status) });
+    }
     const t = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
     const a = t.indexOf('{'), b = t.lastIndexOf('}');
     if (a < 0 || b < a) return res.status(502).json({ error: 'AI nije vratio podatke' });
