@@ -36,6 +36,15 @@ Pravila:
 - Ako neki podatak ne postoji, stavi prazan string ili 0.`;
 
 module.exports = async (req, res) => {
+  if (req.method === 'GET' && req.query && req.query.test === '1' && req.query.k === KLJUC) {
+    // provjera veze s AI-em
+    const tk = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
+    if (!tk) return res.status(500).json({ ok: false, error: 'nema tokena' });
+    const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 20, messages: [{ role: 'user', content: 'Odgovori samo: OK' }] }) });
+    const j = await r.json().catch(() => ({}));
+    return res.status(r.ok ? 200 : 502).json({ ok: r.ok, status: r.status, odgovor: j.choices ? j.choices[0].message.content : j.error });
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Samo POST' });
   if (req.headers['x-kljuc'] !== KLJUC) return res.status(403).json({ error: 'Nema pristupa' });
   const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
